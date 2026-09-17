@@ -36,10 +36,12 @@ export async function getSettings(req, res) {
 // Update a device's thresholds / enabled timeframes / alarm prefs.
 export async function updateSettings(req, res) {
   try {
-    const { fcmToken, oversold, overbought, enabledTfs, continuousAlarm, vibrate, sound } = req.body;
+    const { fcmToken, oversold, overbought, enabledTfs, continuousAlarm, vibrate, soundOn, sound } = req.body;
     if (!fcmToken) return res.status(400).json({ error: "fcmToken required" });
-    const doc = await DeviceSettings.findOne({ fcmToken });
-    if (!doc) return res.status(404).json({ error: "Device not registered" });
+    // Auto-create the device if it isn't registered yet, so a fresh install
+    // can save settings immediately without a race against FCM registration.
+    let doc = await DeviceSettings.findOne({ fcmToken });
+    if (!doc) doc = await DeviceSettings.create({ fcmToken });
 
     if (oversold && typeof oversold === "object") {
       for (const [tf, v] of Object.entries(oversold)) doc.oversold.set(tf, Number(v));
@@ -50,6 +52,7 @@ export async function updateSettings(req, res) {
     if (Array.isArray(enabledTfs)) doc.enabledTfs = enabledTfs;
     if (typeof continuousAlarm === "boolean") doc.continuousAlarm = continuousAlarm;
     if (typeof vibrate === "boolean") doc.vibrate = vibrate;
+    if (typeof soundOn === "boolean") doc.soundOn = soundOn;
     if (typeof sound === "string") doc.sound = sound;
 
     await doc.save();
@@ -66,10 +69,12 @@ export async function testNotification(req, res) {
     if (!fcmToken) return res.status(400).json({ error: "fcmToken required" });
     const doc = await DeviceSettings.findOne({ fcmToken });
     const continuous = doc?.continuousAlarm ? "1" : "0";
+    const vibrate = doc?.vibrate ? "1" : "0";
+    const soundOn = doc?.soundOn !== false ? "1" : "0";
     const ok = await sendToDevice(fcmToken, {
       title: "Test alert · RSI Alerts",
       body: "This is a test. The alarm should sound until dismissed.",
-      data: { test: "1", continuousAlarm: continuous, kind: "oversold", symbol: "TEST", timeframe: "1h", rsi: "25" },
+      data: { test: "1", continuousAlarm: continuous, vibrate, soundOn, kind: "oversold", symbol: "TEST", timeframe: "1h", rsi: "25" },
     });
     res.json({ ok, fcmConfigured: isFcmConfigured() });
   } catch (err) {
@@ -85,6 +90,7 @@ function serialize(doc) {
     enabledTfs: doc.enabledTfs,
     continuousAlarm: doc.continuousAlarm,
     vibrate: doc.vibrate,
+    soundOn: doc.soundOn,
     sound: doc.sound,
   };
 }

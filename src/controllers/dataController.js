@@ -17,7 +17,7 @@ export async function getGlobal(req, res) {
 // Returns the top-100 list-view payload.
 export async function listTokens(req, res) {
   try {
-    const sortField = ["change24hPct", "volume24h", "marketCapRank"].includes(req.query.sort)
+    const sortField = ["change24hPct", "volume24h", "price", "marketCapRank"].includes(req.query.sort)
       ? req.query.sort
       : "marketCapRank";
     const dir = req.query.dir === "asc" ? 1 : -1;

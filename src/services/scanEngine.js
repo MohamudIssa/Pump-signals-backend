@@ -158,6 +158,7 @@ async function performScan() {
               rsi,
               continuousAlarm: device.continuousAlarm ? "1" : "0",
               vibrate: device.vibrate ? "1" : "0",
+              soundOn: device.soundOn ? "1" : "0",
             },
           });
           device.lastSent.set(key, kind);
