@@ -25,6 +25,7 @@ const deviceSettingsSchema = new mongoose.Schema(
     // Continuous alarm until dismissed (drives the Android foreground service).
     continuousAlarm: { type: Boolean, default: true },
     vibrate: { type: Boolean, default: true },
+    soundOn: { type: Boolean, default: true },
     sound: { type: String, default: "siren" },
 
     // De-dup: remember the last alert kind sent per coin+tf so we only push on
